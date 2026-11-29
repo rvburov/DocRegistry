@@ -19,7 +19,7 @@ jobs:
       - run: bash Scripts/setup-dotnet.sh
       - run: bash Scripts/check-local-paths.sh
       - run: bash Scripts/test.sh
-      - run: bash Scripts/go.sh -C NativeLauncher test ./...
+      - run: bash Scripts/test-launcher.sh
       - run: bash Scripts/windows-build.sh
       - run: bash Scripts/check-portable.sh
       - uses: actions/upload-artifact@v4
