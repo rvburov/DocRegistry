@@ -1,0 +1,12 @@
+artifacts/
+packages/
+dist/
+**/bin/
+**/obj/
+TestResults/
+.localdata/
+.idea/
+.vs/
+*.user
+*.log
+*.csv.lock

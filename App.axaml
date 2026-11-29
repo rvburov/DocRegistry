@@ -1,0 +1,21 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="DocRegistry.App"
+             RequestedThemeVariant="Light">
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="avares://DocRegistry/Assets/Styles/Resources.axaml" />
+        <ResourceInclude Source="avares://DocRegistry/Assets/Styles/ComboBoxTheme.axaml" />
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </Application.Resources>
+  <Application.Styles>
+    <FluentTheme />
+    <StyleInclude Source="avares://DocRegistry/Assets/Styles/Typography.axaml" />
+    <StyleInclude Source="avares://DocRegistry/Assets/Styles/SmartBase.axaml" />
+    <Style Selector="TextBlock.registered">
+      <Setter Property="Foreground" Value="{StaticResource BrushRegistrationText}" />
+    </Style>
+  </Application.Styles>
+</Application>

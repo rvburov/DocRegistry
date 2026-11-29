@@ -1,0 +1,306 @@
+<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Стили окна перенесены из SmartBase/Assets/Styles/Controls.axaml, Colors.axaml и Icons.axaml. -->
+    <Style Selector="Window">
+        <Setter Property="Background" Value="{StaticResource BrushBg}"/>
+        <!-- Округление координат к физическим пикселям наследуется вниз по дереву:
+             1px-линии остаются ровно 1px и не «толстеют» на дробном масштабе ОС. -->
+        <Setter Property="UseLayoutRounding" Value="True"/>
+        <!-- Каждое окно (включая диалоги) получает динамические токены толщины линий
+             от LineMetrics: пересчет при смене зума и переезде между мониторами. -->
+        <!-- Каждое отдельное окно (диалоги, расширения, сплэш) масштабируется под общий
+             зум приложения: контент — LayoutTransform, габариты — ×зум. MainWindow
+             исключен внутри WindowZoom (у него собственный ScaleHost). -->
+        <!-- Геометрия всех дополнительных окон привязана к главному окну, даже если
+             модальный владелец — другой диалог. После ручного перемещения не мешаем. -->
+    </Style>
+    <Style Selector="Button">
+        <Setter Property="Background" Value="{StaticResource BrushSecondaryBg}"/>
+        <Setter Property="Foreground" Value="{StaticResource BrushPrimaryText}"/>
+        <Setter Property="CornerRadius" Value="{StaticResource RadiusBase}"/>
+        <Setter Property="Padding" Value="12,6"/>
+        <Setter Property="Cursor" Value="Hand"/>
+    </Style>
+    <Style Selector="Button:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{StaticResource BrushHover}"/>
+    </Style>
+    <Style Selector="Button.dialog">
+        <Setter Property="Width" Value="110"/>
+        <Setter Property="Height" Value="{StaticResource ControlHeightStandard}"/>
+        <Setter Property="HorizontalContentAlignment" Value="Center"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
+        <Setter Property="CornerRadius" Value="{StaticResource RadiusMedium}"/>
+        <Setter Property="Background" Value="{StaticResource BrushSecondaryBg}"/>
+        <Setter Property="Foreground" Value="{StaticResource BrushPrimaryText}"/>
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeBase}"/>
+        <Setter Property="FontWeight" Value="{StaticResource FontWeightNormal}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource BrushSeparator}"/>
+        <Setter Property="BorderThickness" Value="{DynamicResource BorderLine}"/>
+    </Style>
+    <Style Selector="Button.dialog:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{StaticResource BrushSecondaryBg}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource BrushAccent}"/>
+    </Style>
+    <Style Selector="ComboBox">
+        <Setter Property="Background" Value="{StaticResource BrushSecondaryBg}"/>
+        <Setter Property="Foreground" Value="{StaticResource BrushPrimaryText}"/>
+        <Setter Property="BorderThickness" Value="{DynamicResource BorderLine}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource BrushSeparator}"/>
+        <Setter Property="CornerRadius" Value="{StaticResource RadiusMedium}"/>
+        <!-- Выбранное значение по центру по вертикали; единый внутренний отступ
+             (последнее число — отступ справа до стрелки одинаков везде). -->
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
+        <Setter Property="Padding" Value="10,0,8,0"/>
+        <!-- Снимаем дефолтный Fluent MinHeight (~32px), чтобы заданный Height
+             (ControlHeightStandard) совпадал по высоте с кнопками и полями ввода. -->
+        <Setter Property="MinHeight" Value="{StaticResource ControlHeightStandard}"/>
+    </Style>
+    <Style Selector="ComboBox /template/ ContentControl#ContentPresenter">
+        <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="ComboBox /template/ ContentControl#ContentPresenter TextBlock">
+        <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+        <Setter Property="TextWrapping" Value="NoWrap"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="ComboBox /template/ Border#Background">
+        <Setter Property="Background" Value="{StaticResource BrushSecondaryBg}"/>
+    </Style>
+    <Style Selector="ComboBox:pointerover /template/ Border#Background">
+        <Setter Property="Background" Value="{StaticResource BrushSecondaryBg}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource BrushAccent}"/>
+    </Style>
+    <Style Selector="ComboBox:focus /template/ Border#Background">
+        <Setter Property="Background" Value="{StaticResource BrushSecondaryBg}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource BrushAccent}"/>
+    </Style>
+    <Style Selector="ComboBox /template/ PathIcon#DropDownGlyph">
+        <Setter Property="IsVisible" Value="True"/>
+        <Setter Property="Width" Value="12"/>
+        <Setter Property="Height" Value="8"/>
+        <Setter Property="Foreground" Value="{StaticResource BrushSecondaryText}"/>
+        <Setter Property="Data" Value="{StaticResource IconChevronDownFilled}"/>
+        <Setter Property="RenderTransform" Value="none"/>
+    </Style>
+    <Style Selector="ComboBoxItem">
+        <Setter Property="Foreground" Value="{StaticResource BrushPrimaryText}"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Padding" Value="10,7"/>
+        <Setter Property="Margin" Value="4,2"/>
+        <Setter Property="CornerRadius" Value="{StaticResource RadiusBase}"/>
+        <Setter Property="HorizontalAlignment" Value="Stretch"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
+    <Setter Property="HorizontalContentAlignment" Value="Left"/></Style>
+    <Style Selector="ComboBoxItem TextBlock">
+        <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+        <Setter Property="TextWrapping" Value="NoWrap"/>
+    </Style>
+    <Style Selector="ComboBoxItem:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource MenuFlyoutItemBackgroundPointerOver}"/>
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource MenuFlyoutItemForegroundPointerOver}"/>
+        <Setter Property="CornerRadius" Value="{StaticResource RadiusBase}"/>
+    </Style>
+    <Style Selector="ComboBoxItem:selected">
+        <Setter Property="Foreground" Value="{StaticResource BrushPrimaryText}"/>
+    </Style>
+    <Style Selector="ComboBoxItem:selected /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource MenuFlyoutItemBackgroundPointerOver}"/>
+        <Setter Property="CornerRadius" Value="{StaticResource RadiusBase}"/>
+        <Setter Property="TextElement.Foreground" Value="{StaticResource BrushPrimaryText}"/>
+    </Style>
+    <Style Selector="ComboBoxItem:selected /template/ ContentPresenter TextBlock">
+        <Setter Property="Foreground" Value="{StaticResource BrushPrimaryText}"/>
+    </Style>
+    <Style Selector="ComboBoxItem:selected:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource MenuFlyoutItemBackgroundPointerOver}"/>
+        <Setter Property="TextElement.Foreground" Value="{StaticResource BrushPrimaryText}"/>
+    </Style>
+    <Style Selector="ComboBox /template/ Popup &gt; Border">
+        <Setter Property="Background" Value="{StaticResource BrushSecondaryBg}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource BrushSeparator}"/>
+        <Setter Property="BorderThickness" Value="{DynamicResource BorderLine}"/>
+        <Setter Property="CornerRadius" Value="{StaticResource RadiusMedium}"/>
+        <!-- Padding НУЛЕВОЙ (стандарт «полоса прилегает к краю», theming.md): вертикальный
+             давал зазоры сверху и снизу полосы, а ее прямые углы вылезали за скругление
+             плашки. Воздух вокруг пунктов переехал внутрь области прокрутки — Margin
+             презентера в копии темы (ComboBoxTheme.axaml). ClipToBounds — срезает углы
+             полосы скруглением плашки, как в карточках списков. -->
+        <Setter Property="Padding" Value="0"/>
+        <Setter Property="ClipToBounds" Value="True"/>
+        <!-- Зазор между полем и выпадашкой — как у списка времени (timePopup). -->
+        <Setter Property="Margin" Value="0,1,0,0"/>
+    </Style>
+    <Style Selector="TextBox">
+        <Setter Property="Background" Value="{StaticResource BrushSecondaryBg}"/>
+        <Setter Property="Foreground" Value="{StaticResource BrushPrimaryText}"/>
+        <Setter Property="CornerRadius" Value="{StaticResource RadiusBase}"/>
+        <Setter Property="Padding" Value="10,6"/>
+        <Setter Property="BorderThickness" Value="{DynamicResource BorderLine}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource BrushSeparator}"/>
+        <!-- Единый стандарт высоты (как у ComboBox): снимаем дефолтный Fluent MinHeight
+             (~32px), чтобы однострочные поля с Height=ControlHeightStandard были 30px
+             вровень с кнопками и списками. Многострочные (notesEditor/DescBox) растут
+             выше — это только нижняя граница; поле-значение карточки (propValue) сбрасывает
+             ее обратно в 0, там высоту задает строка карточки. -->
+        <Setter Property="MinHeight" Value="{StaticResource ControlHeightStandard}"/>
+        <!-- Выделение текста серым вместо системного синего -->
+        <Setter Property="SelectionBrush" Value="{StaticResource BrushTextSelection}"/>
+        <Setter Property="SelectionForegroundBrush" Value="{StaticResource BrushPrimaryText}"/>
+        <!-- По умолчанию однострочный: без вертикальной прокрутки — иначе при крупном шрифте
+             текст переполняет поле фикс. высоты и вылезает кнопка-стрелка скроллбара.
+             Многострочным (notesEditor, DescBox, лог) скролл возвращается отдельно. -->
+        <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Disabled"/>
+        <!-- Контекстное меню по-русски: дефолт темы Fluent — английские Cut/Copy/Paste
+             (Avalonia не локализуется сама). Команды/жесты — те же, что у дефолтного
+             флайаута темы ($parent[TextBox] в попапе резолвится, это паттерн самой темы). -->
+        <Setter Property="ContextFlyout">
+            <MenuFlyout>
+                <MenuItem Header="Вырезать" Command="{Binding $parent[TextBox].Cut}" IsEnabled="{Binding $parent[TextBox].CanCut}" InputGesture="{x:Static TextBox.CutGesture}"/>
+                <MenuItem Header="Копировать" Command="{Binding $parent[TextBox].Copy}" IsEnabled="{Binding $parent[TextBox].CanCopy}" InputGesture="{x:Static TextBox.CopyGesture}"/>
+                <MenuItem Header="Вставить" Command="{Binding $parent[TextBox].Paste}" IsEnabled="{Binding $parent[TextBox].CanPaste}" InputGesture="{x:Static TextBox.PasteGesture}"/>
+            </MenuFlyout>
+        </Setter>
+    </Style>
+    <Style Selector="TextBox:pointerover /template/ Border">
+        <Setter Property="BorderBrush" Value="{StaticResource BrushAccent}"/>
+    </Style>
+    <Style Selector="TextBox:focus /template/ Border">
+        <Setter Property="BorderBrush" Value="{StaticResource BrushAccent}"/>
+    </Style>
+    <Style Selector="ComboBox.propValue">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Padding" Value="0,0,8,0"/>
+        <Setter Property="MinHeight" Value="0"/>
+    </Style>
+    <Style Selector="ComboBox.propValue /template/ Border#Background">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+    </Style>
+    <Style Selector="ComboBox.propValue:pointerover /template/ Border#Background">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+    </Style>
+    <Style Selector="ComboBox.propValue:focus /template/ Border#Background">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+    </Style>
+    <Style Selector=":is(ScrollViewer)">
+        <Setter Property="ScrollViewer.AllowAutoHide" Value="False"/>
+    </Style>
+    <Style Selector="ScrollBar">
+        <Setter Property="AllowAutoHide" Value="False"/>
+        <Setter Property="Opacity" Value="1"/>
+        <Setter Property="Background" Value="Transparent"/>
+    </Style>
+    <Style Selector="ScrollBar Path.arrow">
+        <Setter Property="Stroke" Value="{StaticResource BrushScrollbarArrow}"/>
+        <Setter Property="StrokeThickness" Value="2"/>
+        <Setter Property="StrokeLineCap" Value="Round"/>
+        <Setter Property="StrokeJoin" Value="Round"/>
+    </Style>
+    <Style Selector="ScrollBar Thumb">
+        <Setter Property="Background" Value="{StaticResource BrushScrollbarThumb}"/>
+        <Setter Property="Template">
+            <ControlTemplate>
+                <!-- Радиус = половине толщины пилюли (14 − 2×2)/2 = 5 → торцы полукруглые. -->
+                <Border Background="{TemplateBinding Background}" CornerRadius="5"/>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="ScrollBar:vertical Thumb">
+        <Setter Property="Margin" Value="2,0"/>
+    </Style>
+    <Style Selector="ScrollBar:horizontal Thumb">
+        <Setter Property="Margin" Value="0,2"/>
+    </Style>
+    <Style Selector="ScrollBar Thumb:not(:pointerover):not(:pressed)">
+        <Setter Property="Background" Value="{StaticResource BrushScrollbarThumb}"/>
+    </Style>
+    <Style Selector="ScrollBar Thumb:pointerover">
+        <Setter Property="Background" Value="{StaticResource BrushScrollbarThumbHover}"/>
+    </Style>
+    <Style Selector="ScrollBar Thumb:pressed">
+        <Setter Property="Background" Value="{StaticResource BrushScrollbarThumbPressed}"/>
+    </Style>
+    <Style Selector="ScrollBar:vertical">
+        <Setter Property="Width" Value="{StaticResource ScrollBarThickness}"/>
+        <!-- Тема Fluent держит свой MinWidth (шире нашей полосы) — иначе Width не сработает:
+             в Avalonia MinWidth сильнее Width. -->
+        <Setter Property="MinWidth" Value="{StaticResource ScrollBarThickness}"/>
+        <Setter Property="Template">
+            <ControlTemplate>
+                <!-- Три блока ВПЛОТНУЮ: кнопка-вверх, дорожка с ползунком, кнопка-вниз.
+                     Пустых ячеек-зазоров нет, у блоков нет Margin/Padding — фон дорожки
+                     лежит на корневом Grid, поэтому полоса читается сплошной лентой во
+                     всю толщину, а стык кнопки и дорожки не виден. -->
+                <Grid RowDefinitions="Auto,*,Auto" Background="{StaticResource BrushScrollbarTrack}">
+                    <RepeatButton Grid.Row="0" Name="PART_LineUpButton" Theme="{StaticResource ScrollLineButton}" Width="{StaticResource ScrollBarThickness}" Height="{StaticResource ScrollBarThickness}">
+                        <Viewbox Width="12" Height="6" Stretch="Uniform">
+                            <Canvas Width="16" Height="8">
+                                <Path Classes="arrow" Data="{StaticResource IconScrollUp}"/>
+                            </Canvas>
+                        </Viewbox>
+                    </RepeatButton>
+                    <Track Grid.Row="1" Name="PART_Track" Orientation="Vertical" IsDirectionReversed="True" Minimum="{TemplateBinding Minimum}" Maximum="{TemplateBinding Maximum}" Value="{TemplateBinding Value, Mode=TwoWay}" ViewportSize="{TemplateBinding ViewportSize}">
+                        <Track.DecreaseButton>
+                            <RepeatButton Name="PART_PageUpButton" Theme="{StaticResource ScrollPageButton}"/>
+                        </Track.DecreaseButton>
+                        <Track.IncreaseButton>
+                            <RepeatButton Name="PART_PageDownButton" Theme="{StaticResource ScrollPageButton}"/>
+                        </Track.IncreaseButton>
+                        <Track.Thumb>
+                            <!-- MinHeight — минимальная ДЛИНА пилюли (чтобы было за что схватить).
+                                 MinWidth=0 обязателен: у темы Fluent он свой и распирал полосу
+                                 шире заданной толщины. Локальные значения перебивают тему. -->
+                            <Thumb MinHeight="28" MinWidth="0"/>
+                        </Track.Thumb>
+                    </Track>
+                    <RepeatButton Grid.Row="2" Name="PART_LineDownButton" Theme="{StaticResource ScrollLineButton}" Width="{StaticResource ScrollBarThickness}" Height="{StaticResource ScrollBarThickness}">
+                        <Viewbox Width="12" Height="6" Stretch="Uniform">
+                            <Canvas Width="16" Height="8">
+                                <Path Classes="arrow" Data="{StaticResource IconScrollDown}"/>
+                            </Canvas>
+                        </Viewbox>
+                    </RepeatButton>
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="ScrollBar:horizontal">
+        <Setter Property="Height" Value="{StaticResource ScrollBarThickness}"/>
+        <Setter Property="MinHeight" Value="{StaticResource ScrollBarThickness}"/>
+        <Setter Property="Template">
+            <ControlTemplate>
+                <!-- Зеркально вертикальному: три блока вплотную, фон на корневом Grid. -->
+                <Grid ColumnDefinitions="Auto,*,Auto" Background="{StaticResource BrushScrollbarTrack}">
+                    <RepeatButton Grid.Column="0" Name="PART_LineUpButton" Theme="{StaticResource ScrollLineButton}" Width="{StaticResource ScrollBarThickness}" Height="{StaticResource ScrollBarThickness}">
+                        <Viewbox Width="6" Height="12" Stretch="Uniform">
+                            <Canvas Width="8" Height="16">
+                                <Path Classes="arrow" Data="{StaticResource IconScrollLeft}"/>
+                            </Canvas>
+                        </Viewbox>
+                    </RepeatButton>
+                    <Track Grid.Column="1" Name="PART_Track" Orientation="Horizontal" Minimum="{TemplateBinding Minimum}" Maximum="{TemplateBinding Maximum}" Value="{TemplateBinding Value, Mode=TwoWay}" ViewportSize="{TemplateBinding ViewportSize}">
+                        <Track.DecreaseButton>
+                            <RepeatButton Name="PART_PageUpButton" Theme="{StaticResource ScrollPageButton}"/>
+                        </Track.DecreaseButton>
+                        <Track.IncreaseButton>
+                            <RepeatButton Name="PART_PageDownButton" Theme="{StaticResource ScrollPageButton}"/>
+                        </Track.IncreaseButton>
+                        <Track.Thumb>
+                            <!-- MinWidth — минимальная ДЛИНА пилюли; MinHeight=0 — см. вертикальную. -->
+                            <Thumb MinWidth="28" MinHeight="0"/>
+                        </Track.Thumb>
+                    </Track>
+                    <RepeatButton Grid.Column="2" Name="PART_LineDownButton" Theme="{StaticResource ScrollLineButton}" Width="{StaticResource ScrollBarThickness}" Height="{StaticResource ScrollBarThickness}">
+                        <Viewbox Width="6" Height="12" Stretch="Uniform">
+                            <Canvas Width="8" Height="16">
+                                <Path Classes="arrow" Data="{StaticResource IconScrollRight}"/>
+                            </Canvas>
+                        </Viewbox>
+                    </RepeatButton>
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+</Styles>

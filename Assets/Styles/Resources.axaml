@@ -1,0 +1,66 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"><Thickness x:Key="BorderLine">1</Thickness>
+        <SolidColorBrush x:Key="BrushAccent" Color="{StaticResource ColorAccent}"/>
+        <SolidColorBrush x:Key="BrushBg" Color="{StaticResource ColorBg}"/>
+        <SolidColorBrush x:Key="BrushHover" Color="{StaticResource ColorHover}"/>
+        <SolidColorBrush x:Key="BrushPrimaryText" Color="{StaticResource ColorPrimaryText}"/>
+        <SolidColorBrush x:Key="BrushScrollbarArrow" Color="#7A7A80"/>
+        <SolidColorBrush x:Key="BrushScrollbarThumb" Color="#A0A0A6"/>
+        <SolidColorBrush x:Key="BrushScrollbarThumbHover" Color="#7A7A80"/>
+        <SolidColorBrush x:Key="BrushScrollbarThumbPressed" Color="#5A5A5E"/>
+        <SolidColorBrush x:Key="BrushScrollbarTrack" Color="{StaticResource ColorScrollbarTrack}"/>
+        <SolidColorBrush x:Key="BrushSecondaryBg" Color="{StaticResource ColorSecondaryBg}"/>
+        <SolidColorBrush x:Key="BrushSecondaryText" Color="{StaticResource ColorSecondaryText}"/>
+        <SolidColorBrush x:Key="BrushSeparator" Color="{StaticResource ColorSeparator}"/>
+        <SolidColorBrush x:Key="BrushTextSelection" Color="{StaticResource ColorTextSelection}"/>
+        <Color x:Key="ColorAccent">#007AFF</Color>
+        <Color x:Key="ColorBg">#FFFFFF</Color>
+        <Color x:Key="ColorHover">#E5E5EA</Color>
+        <Color x:Key="ColorPrimaryText">#1C1C1E</Color>
+        <Color x:Key="ColorScrollbarTrack">#EDEDF0</Color>
+        <Color x:Key="ColorSecondaryBg">#F2F2F7</Color>
+        <Color x:Key="ColorSecondaryText">#8E8E93</Color>
+        <Color x:Key="ColorSeparator">#E5E5EA</Color>
+        <Color x:Key="ColorTextSelection">#C7C7CC</Color>
+        <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="{StaticResource ColorSecondaryBg}"/>
+        <x:Double x:Key="ControlHeightStandard">30</x:Double>
+        <StreamGeometry x:Key="IconChevronDownFilled">M1 1 L6 6 L11 1 L12.4 2.4 L6 8.8 L-0.4 2.4 Z</StreamGeometry>
+        <StreamGeometry x:Key="IconScrollDown">M2 2 L8 6 L14 2</StreamGeometry>
+        <StreamGeometry x:Key="IconScrollLeft">M6 2 L2 8 L6 14</StreamGeometry>
+        <StreamGeometry x:Key="IconScrollRight">M2 2 L6 8 L2 14</StreamGeometry>
+        <StreamGeometry x:Key="IconScrollUp">M2 6 L8 2 L14 6</StreamGeometry>
+        <CornerRadius x:Key="RadiusBase">6</CornerRadius>
+        <CornerRadius x:Key="RadiusMedium">8</CornerRadius>
+        <x:Double x:Key="ScrollBarThickness">14</x:Double>
+        <ControlTheme x:Key="ScrollLineButton" TargetType="RepeatButton">
+            <Setter Property="Background" Value="{StaticResource BrushScrollbarTrack}"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="MinWidth" Value="0"/>
+            <Setter Property="MinHeight" Value="0"/>
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <!-- Фон совпадает с дорожкой, скругления нет — кнопка неотличима от полосы
+                         и стыкуется с ней без шва. Реакции на наведение и нажатие у кнопки
+                         нет намеренно: видимым остается только шеврон. -->
+                    <Border Background="{TemplateBinding Background}">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Content="{TemplateBinding Content}"/>
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </ControlTheme>
+        <ControlTheme x:Key="ScrollPageButton" TargetType="RepeatButton">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="MinWidth" Value="0"/>
+            <Setter Property="MinHeight" Value="0"/>
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Background="{TemplateBinding Background}"/>
+                </ControlTemplate>
+            </Setter>
+        </ControlTheme>
+    <Color x:Key="ColorRed">#FF3B30</Color>
+    <SolidColorBrush x:Key="BrushRed" Color="{StaticResource ColorRed}"/>
+    <Color x:Key="ColorAccentLight">#E5F0FF</Color>
+    <SolidColorBrush x:Key="BrushAccentLight" Color="{StaticResource ColorAccentLight}"/>
+    <SolidColorBrush x:Key="BrushRegistrationText" Color="#16803D"/></ResourceDictionary>
