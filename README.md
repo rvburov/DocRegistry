@@ -71,9 +71,19 @@ CSV читается последовательно в фоновом поток
 от оборудования, размера полей и доступа к файлу.
 
 Настройки с последним журналом, организацией, ФИО и подразделением сохраняются в
-`%AppData%/DocRegistry/settings.json`. Это данные пользователя. Программа запускается вручную.
+`.localdata/settings.json` рядом с готовым EXE. При запуске исходников эта папка находится
+в корне проекта. Программа запускается вручную.
 В поставку входит один исполняемый файл со встроенной средой .NET и справочником ЕСКД.
-При запуске .NET распаковывает встроенные нативные библиотеки в системную временную папку.
+Встроенный загрузчик сначала задает локальные пути, затем запускает .NET-программу.
+Рабочая копия программы, распакованные библиотеки и временные файлы находятся в
+`.localdata/application/`, `.localdata/bundle/` и `.localdata/tmp/` рядом с EXE.
+Повторный запуск проверяет и использует подготовленную копию. Загрузка библиотек из сети
+при запуске готовой программы не требуется.
+
+Папка EXE должна быть доступна для записи. Для переноса на другой компьютер копируйте
+EXE вместе с `.localdata/settings.json`, если нужны сохраненные настройки.
+Для переноса настроек старой версии скопируйте `%AppData%/DocRegistry/settings.json`
+в новую `.localdata/settings.json`. Выбранный CSV остается в указанном пользователем месте.
 
 ## Формат журнала
 
@@ -109,31 +119,63 @@ CSV читается последовательно в фоновом поток
 
 ### Команды
 
-Требуется .NET SDK из `global.json`. Все команды выполняются из корня проекта в bash,
-на Windows — Git Bash.
+Все команды выполняются в bash, на Windows — Git Bash. Скрипты можно вызывать из любой
+рабочей папки, они сами переходят в корень проекта. При первом обращении скрипт скачивает
+SDK из `global.json` в `packages/dotnet/`, проверяет SHA-512 и распаковывает внутри проекта.
+Системная установка SDK и изменение системного PATH не требуются.
 
 ```bash
-dotnet restore Tests/DocRegistry.Tests.csproj --locked-mode
-dotnet test Tests/DocRegistry.Tests.csproj -c Release --no-restore
-dotnet run --project DocRegistry.csproj
+bash Scripts/run.sh
+bash Scripts/test.sh
 bash Scripts/windows-build.sh
+bash Scripts/check-local-paths.sh
+bash Scripts/check-portable.sh
 ```
 
 Готовая программа — `dist/win-x64/DocRegistry.exe`. Скрипт собирает один автономный Windows EXE.
+Для встроенного загрузчика при первой сборке также загружается переносимый компилятор Go
+в `packages/go/`, с проверкой SHA-256. Его версия и контрольные суммы зафиксированы в `Scripts/`.
 GitHub Actions проверяет проект на Windows и сохраняет этот файл в артефакте
-`DocRegistry-windows-x64`. При разработке приложение также запускается на Linux и macOS.
+`DocRegistry-windows-x64`. В CI готовый EXE действительно запускается из другой рабочей папки.
+Проверяются локальные пути временных файлов, распакованной среды .NET и загруженных библиотек,
+а также повторное использование кеша. При разработке приложение также запускается на Linux и macOS.
+На Windows дополнительно проверяются открытие настоящего окна, его закрытие
+и сохранение настроек рядом с EXE.
 
-При обновлении зависимостей основной `packages.lock.json` обновляется обычным `dotnet restore`.
+### Локальные файлы проекта
+
+Как в SmartBase, зависимости и сборка остаются внутри репозитория. Скрипт
+`Scripts/project-env.sh` задает пути до запуска инструментов, включая HTTP-кеш NuGet,
+кеш плагинов, служебные файлы CLI, тестов и компилятора. HOME пользователя не меняется.
+
+| Папка | Содержимое |
+| --- | --- |
+| `packages/` | NuGet-пакеты и их кеши |
+| `packages/dotnet/` | локальный .NET SDK |
+| `packages/go/`, `packages/go-build/` | компилятор встроенного загрузчика и кеш сборки |
+| `packages/dotnet-home/` | служебные файлы .NET CLI |
+| `artifacts/` | `bin`, `obj`, отчеты тестов и временные файлы инструментов |
+| `.localdata/` | настройки, служебные файлы и кеши запуска из исходников |
+| `dist/win-x64/` | готовый EXE и его собственная `.localdata/` после запуска |
+
+Для дополнительных команд используйте `bash Scripts/dotnet.sh <команда>`.
+Именно эти скрипты обеспечивают локальные каталоги еще до старта SDK.
+Для предварительной установки инструментов есть `bash Scripts/setup-dotnet.sh`
+и `bash Scripts/setup-go.sh`. Загружаемые пакеты, SDK, кеши и сборки исключены из Git.
+
+При обновлении зависимостей основной `packages.lock.json` обновляется через `bash Scripts/dotnet.sh restore`.
 Для автономной сборки используется отдельный `packages.win-x64.lock.json` в каждом проекте.
 Обновить его можно командой из корня репозитория.
 
 ```bash
-dotnet restore DocRegistry.csproj -p:RuntimeIdentifier=win-x64 -p:PublishSingleFile=true -p:SelfContained=true -p:NuGetLockFilePath=packages.win-x64.lock.json --force-evaluate
+bash Scripts/dotnet.sh restore DocRegistry.csproj -p:RuntimeIdentifier=win-x64 -p:PublishSingleFile=true -p:SelfContained=true -p:NuGetLockFilePath=packages.win-x64.lock.json --force-evaluate
 ```
 
 `Core/` содержит правила обозначений, встроенный классификатор и работу с CSV,
 `MainWindow.axaml` — окно, `Tests/` — проверки журнала, нумерации, справочника и интерфейса.
 `Assets/Styles/` — перенесенные ресурсы и стили формы SmartBase.
+`NativeLauncher/` — загрузчик переносимого EXE. Его проверки запускаются командой
+`bash Scripts/go.sh -C NativeLauncher test ./...`.
 Тестовые журналы содержат вымышленные данные.
 
 Источники перенесенной логики и контракта файла —

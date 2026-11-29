@@ -42,22 +42,35 @@ CSV сохраняется в UTF-8 с BOM, разделитель `;`, окон
 ## Команды
 
 Все команды и скрипты — bash. На Windows использовать Git Bash.
-Из корня репозитория, с установленным .NET SDK из `global.json`.
+Использовать скрипты проекта. SDK из `global.json` автоматически устанавливается
+в `packages/dotnet/`, системный PATH не меняется.
 
 ```bash
-dotnet restore Tests/DocRegistry.Tests.csproj --locked-mode
-dotnet test Tests/DocRegistry.Tests.csproj -c Release --no-restore
-dotnet run --project DocRegistry.csproj
+bash Scripts/test.sh
+bash Scripts/run.sh
 bash Scripts/windows-build.sh
+bash Scripts/check-local-paths.sh
+bash Scripts/check-portable.sh
 ```
 
-В подготовленной облачной среде сначала выполнить
-`source /workspace/.smartbase-toolchain/env.sh`.
+Дополнительные команды выполнять через `bash Scripts/dotnet.sh <команда>`.
+`Scripts/project-env.sh` задает локальные пути до старта SDK. Общий SDK соседнего
+SmartBase и его кеши не использовать.
 
 Сборки одной копии запускать последовательно. Вывод сборки — `artifacts/`,
 готовый Windows-файл — `dist/win-x64/DocRegistry.exe`, локальный кеш NuGet — `packages/`.
 При изменении зависимостей обновлять соответствующие `packages.lock.json` и
 `packages.win-x64.lock.json` по команде из README.
+
+SDK, NuGet, HTTP-кеш, плагины, CLI, компилятор загрузчика и его кеши находятся в `packages/`.
+Временные файлы сборок и тестов — `artifacts/`. Настройки запуска из исходников —
+`.localdata/` в корне проекта. HOME пользователя не переопределять.
+Готовый EXE содержит встроенный загрузчик `NativeLauncher/`: он задает
+`DOTNET_BUNDLE_EXTRACT_BASE_DIR` и временные пути до запуска .NET. Его `.localdata/`
+находится рядом с EXE, настройки и библиотеки сохраняются там даже при запуске из другой папки.
+Перехода к AppData или системной временной папке при ошибке доступа не добавлять.
+Изменения загрузчика проверять `bash Scripts/go.sh -C NativeLauncher test ./...`
+и запуском готового EXE через `Scripts/check-portable.sh` на Windows.
 
 ## Правила изменений
 

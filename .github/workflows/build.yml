@@ -16,12 +16,12 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-dotnet@v5
-        with:
-          global-json-file: global.json
-      - run: dotnet restore Tests/DocRegistry.Tests.csproj --locked-mode
-      - run: dotnet test Tests/DocRegistry.Tests.csproj -c Release --no-restore --logger trx --results-directory artifacts/test-results
+      - run: bash Scripts/setup-dotnet.sh
+      - run: bash Scripts/check-local-paths.sh
+      - run: bash Scripts/test.sh
+      - run: bash Scripts/go.sh -C NativeLauncher test ./...
       - run: bash Scripts/windows-build.sh
+      - run: bash Scripts/check-portable.sh
       - uses: actions/upload-artifact@v4
         with:
           name: DocRegistry-windows-x64

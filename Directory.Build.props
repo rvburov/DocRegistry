@@ -5,6 +5,9 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <RestorePackagesPath>$(MSBuildThisFileDirectory)packages</RestorePackagesPath>
+    <RestoreConfigFile>$(MSBuildThisFileDirectory)nuget.config</RestoreConfigFile>
+    <UseSharedCompilation>false</UseSharedCompilation>
     <DebugType>embedded</DebugType>
     <DefaultItemExcludes>$(DefaultItemExcludes);$(MSBuildThisFileDirectory)packages/**;$(MSBuildThisFileDirectory)dist/**;$(MSBuildThisFileDirectory)artifacts/**</DefaultItemExcludes>
   </PropertyGroup>

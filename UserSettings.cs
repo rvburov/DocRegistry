@@ -6,8 +6,7 @@ public sealed record UserSettings(string JournalPath = "", string Org = "", stri
 
 public sealed class UserSettingsStore(string? path = null)
 {
-    private readonly string _path = path ?? Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "DocRegistry", "settings.json");
+    private readonly string _path = path ?? Path.Combine(ApplicationPaths.DataDirectory, "settings.json");
 
     public UserSettings Load()
     {
