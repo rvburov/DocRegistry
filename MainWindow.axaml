@@ -85,7 +85,20 @@
           </StackPanel>
         </Grid>
         <Border x:Name="DesignationPanel" Background="{StaticResource BrushSecondaryBg}" BorderBrush="{StaticResource BrushSeparator}" BorderThickness="{DynamicResource BorderLine}" CornerRadius="{StaticResource RadiusMedium}" Padding="12,10" MinHeight="36">
-          <TextBlock x:Name="PreviewText" HorizontalAlignment="Center" FontWeight="{StaticResource FontWeightBold}"/>
+          <StackPanel Spacing="4">
+            <TextBlock x:Name="PreviewText" HorizontalAlignment="Center" FontWeight="{StaticResource FontWeightBold}"/>
+            <ScrollViewer x:Name="ValidationScroll" IsVisible="False" MaxHeight="72" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+              <ItemsControl x:Name="ValidationList">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="core:RegistrationError">
+                    <Button Classes="validation-link" Click="OnValidationClick" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                      <TextBlock Classes="validation-message" Text="{Binding Message}" TextWrapping="Wrap"/>
+                    </Button>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+          </StackPanel>
         </Border>
         <Grid ColumnDefinitions="*,10,*">
           <Button x:Name="RegisterButton" Classes="dialog" Width="NaN" Height="36" HorizontalAlignment="Stretch" IsEnabled="False" Content="Зарегистрировать" Click="OnRegister"/>

@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Automation;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
@@ -14,6 +15,7 @@ public sealed partial class MainWindow : Window
     private bool _busy;
     private bool _rebuilding;
     private bool _catalogReady;
+    private bool _validationStarted;
     private int _searchVersion;
     private string _series = "";
     private CancellationTokenSource? _operationCancellation;
@@ -27,6 +29,7 @@ public sealed partial class MainWindow : Window
         _initialized = true;
         Opened += OnOpened;
         Closing += OnClosing;
+        UpdateState();
     }
 
     private async void OnOpened(object? sender, EventArgs e)
@@ -75,6 +78,7 @@ public sealed partial class MainWindow : Window
         if (!_initialized || _busy) return;
         if (_journal is not null && JournalPathBox.Text?.Trim() == _journal.Path) return;
         _journal = null;
+        if (!string.IsNullOrWhiteSpace(JournalPathBox.Text)) _validationStarted = true;
         RefreshNumbers();
         UpdateState();
     }
@@ -82,6 +86,7 @@ public sealed partial class MainWindow : Window
     private async Task LoadJournal()
     {
         if (_busy) return;
+        _validationStarted = true;
         var path = JournalPathBox.Text?.Trim() ?? "";
         SetBusy(true);
         _journal = null;
@@ -111,6 +116,7 @@ public sealed partial class MainWindow : Window
         if (!_initialized) return;
         if (_renderedInput != CollectInput())
         {
+            _validationStarted = true;
             RefreshNumbers();
             UpdateState();
         }
@@ -119,12 +125,20 @@ public sealed partial class MainWindow : Window
 
     private void OnFormChanged(object? sender, TextChangedEventArgs e)
     {
-        if (_initialized && _renderedInput != CollectInput()) UpdateState();
+        if (_initialized && _renderedInput != CollectInput())
+        {
+            _validationStarted = true;
+            UpdateState();
+        }
     }
 
     private void OnNumberChanged(object? sender, SelectionChangedEventArgs e)
     {
-        if (_initialized && !_rebuilding && _renderedInput != CollectInput()) UpdateState();
+        if (_initialized && !_rebuilding && _renderedInput != CollectInput())
+        {
+            _validationStarted = true;
+            UpdateState();
+        }
     }
 
     private void RefreshNumbers()
@@ -174,38 +188,90 @@ public sealed partial class MainWindow : Window
         PreviewText.Text = "";
         PreviewText.Classes.Remove("registered");
         FeedbackPanel.IsVisible = false;
-        try
+        var errors = new List<RegistrationError>();
+        if (_journal is null)
+            errors.Add(new(RegistrationField.Journal, string.IsNullOrWhiteSpace(JournalPathBox.Text)
+                ? "Файл журнала: выберите CSV кнопкой «Обзор»."
+                : "Файл журнала: нажмите Enter для загрузки указанного CSV или выберите файл кнопкой «Обзор»."));
+        var input = CollectInput();
+        errors.AddRange(input.ValidationErrors());
+        var org = JournalSchema.NormalizeDesignation(input.Org);
+        var eskd = input.Eskd.Trim();
+        if (_journal is not null && org.Length == 4 && org.All(c => c is >= 'А' and <= 'Я') && EskdCatalog.IsFullCode(eskd))
         {
-            if (_journal is null) throw new JournalException("Выберите и загрузите файл журнала CSV.");
-            var input = CollectInput();
-            var org = JournalSchema.NormalizeDesignation(input.Org);
-            if (org.Length == 4 && EskdCatalog.IsFullCode(input.Eskd))
+            var seriesNumbers = _journal.GetSeries(org, eskd);
+            var selected = NumberBox.SelectedItem as NumberChoice;
+            if (selected?.Number is { } number)
             {
-                var seriesNumbers = _journal.GetSeries(org, input.Eskd);
-                var selected = NumberBox.SelectedItem as NumberChoice;
-                if (selected?.Number is { } number)
+                if (seriesNumbers.FirstFreeExecution(number) is { } execution)
                 {
-                    var execution = seriesNumbers.FirstFreeExecution(number)
-                        ?? throw new JournalException("У выбранного документа заняты все исполнения 01–99.");
                     ExecutionBox.ItemsSource = new[] { execution.ToString("D2") };
                     ExecutionBox.SelectedIndex = 0;
                     ExecutionBox.IsEnabled = true;
-                    PreviewText.Text = Designation.FormatExecution(org, input.Eskd, number, execution);
+                    PreviewText.Text = Designation.FormatExecution(org, eskd, number, execution);
                 }
-                else
-                {
-                    var free = seriesNumbers.FirstFreeNumber
-                        ?? throw new JournalException("В серии заняты все номера 001–999.");
-                    PreviewText.Text = Designation.Format(org, input.Eskd, free);
-                }
+                else errors.Add(new(RegistrationField.Execution, "Исполнение: у этого документа заняты все исполнения 01–99. Выберите другой номер."));
             }
-            input.Validated();
+            else if (seriesNumbers.FirstFreeNumber is { } free)
+                PreviewText.Text = Designation.Format(org, eskd, free);
+            else errors.Add(new(RegistrationField.Number, "Номер документа: в этой серии заняты все номера 001–999. Выберите существующий документ для исполнения."));
             if (NumberBox.SelectedItem is not NumberChoice { IsHeader: false })
-                throw new JournalException("Выберите номер документа.");
-            RegisterButton.IsEnabled = true;
-            ToolTip.SetTip(RegisterButton, null);
+                if (!errors.Any(error => error.Field == RegistrationField.Number))
+                    errors.Add(new(RegistrationField.Number, "Номер документа: выберите номер в списке."));
         }
-        catch (JournalException error) { ToolTip.SetTip(RegisterButton, error.Message); }
+        RegisterButton.IsEnabled = errors.Count == 0;
+        ToolTip.SetTip(RegisterButton, errors.FirstOrDefault()?.Message);
+        PreviewText.IsVisible = !string.IsNullOrEmpty(PreviewText.Text);
+        ShowValidation(errors);
+    }
+
+    private Control ValidationControl(RegistrationField field) => field switch
+    {
+        RegistrationField.Journal => JournalPathBox,
+        RegistrationField.Fio => FioBox,
+        RegistrationField.Org => OrgBox,
+        RegistrationField.Eskd => EskdBox,
+        RegistrationField.Name => NameBox,
+        RegistrationField.Project => ProjectBox,
+        _ => NumberBox,
+    };
+
+    private void ShowValidation(IReadOnlyList<RegistrationError> errors)
+    {
+        foreach (var field in Enum.GetValues<RegistrationField>())
+        {
+            var control = ValidationControl(field);
+            control.Classes.Remove("invalid");
+            ToolTip.SetTip(control, null);
+            AutomationProperties.SetHelpText(control, "");
+        }
+        if (_validationStarted)
+            foreach (var error in errors)
+            {
+                var control = ValidationControl(error.Field);
+                if (!control.Classes.Contains("invalid")) control.Classes.Add("invalid");
+                ToolTip.SetTip(control, error.Message);
+                AutomationProperties.SetHelpText(control, error.Message);
+            }
+        var visibleErrors = _validationStarted ? errors : errors.Where(error => error.Field == RegistrationField.Journal).ToArray();
+        ValidationList.ItemsSource = visibleErrors;
+        ValidationScroll.IsVisible = visibleErrors.Count > 0;
+        ValidationList.Classes.Set("hint", !_validationStarted);
+        DesignationPanel.Classes.Set("invalid", _validationStarted && errors.Count > 0);
+        CatalogBorder.MinHeight = visibleErrors.Count > 0 || _busy ? 0 : 120;
+    }
+
+    private void OnValidationClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { DataContext: RegistrationError error }) return;
+        if (error.Field == RegistrationField.Journal && string.IsNullOrWhiteSpace(JournalPathBox.Text))
+            BrowseButton.Focus();
+        else
+        {
+            var control = ValidationControl(error.Field);
+            control.Focus();
+            if (control is TextBox text) text.SelectAll();
+        }
     }
 
     private async void OnRegister(object? sender, RoutedEventArgs e)
@@ -233,6 +299,9 @@ public sealed partial class MainWindow : Window
             SetBusy(false);
             PreviewText.Text = $"Зарегистрирован {result.Designation}";
             PreviewText.Classes.Add("registered");
+            PreviewText.IsVisible = true;
+            _validationStarted = false;
+            ShowValidation([]);
             if (input.BaseNumber is null) EskdBox.Focus();
         }
         catch (OperationCanceledException)
@@ -324,6 +393,8 @@ public sealed partial class MainWindow : Window
             _operationCancellation = new CancellationTokenSource();
             PreviewText.Text = "";
             PreviewText.Classes.Remove("registered");
+            PreviewText.IsVisible = false;
+            ShowValidation([]);
             ProgressText.Text = "Подготовка журнала…";
             JournalProgressBar.IsIndeterminate = true;
             CancelOperationButton.IsEnabled = true;

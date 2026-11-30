@@ -17,5 +17,29 @@
     <Style Selector="TextBlock.registered">
       <Setter Property="Foreground" Value="{StaticResource BrushRegistrationText}" />
     </Style>
+    <Style Selector="TextBox.invalid">
+      <Setter Property="BorderBrush" Value="{StaticResource BrushRed}" />
+    </Style>
+    <Style Selector="TextBox.invalid /template/ Border">
+      <Setter Property="BorderBrush" Value="{StaticResource BrushRed}" />
+    </Style>
+    <Style Selector="ComboBox.invalid /template/ Border#Background">
+      <Setter Property="BorderBrush" Value="{StaticResource BrushRed}" />
+    </Style>
+    <Style Selector="Border#DesignationPanel.invalid">
+      <Setter Property="BorderBrush" Value="{StaticResource BrushRed}" />
+    </Style>
+    <Style Selector="Button.validation-link">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Padding" Value="2" />
+    </Style>
+    <Style Selector="TextBlock.validation-message">
+      <Setter Property="Foreground" Value="{StaticResource BrushRed}" />
+    </Style>
+    <Style Selector="ItemsControl.hint TextBlock.validation-message">
+      <Setter Property="Foreground" Value="{StaticResource BrushSecondaryText}" />
+    </Style>
   </Application.Styles>
 </Application>
