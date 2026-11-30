@@ -30,13 +30,14 @@ public sealed class WindowTests
         var path = Path.Combine(directory, "journal.csv");
         File.Copy(Path.Combine(AppContext.BaseDirectory, "Fixtures", "bot-export.csv"), path);
         var original = File.ReadAllBytes(path);
-        var settings = new UserSettingsStore(Path.Combine(directory, "settings.json"));
-        settings.Save(new UserSettings(path, "АБВГ", "Иванов Иван Иванович"));
-        var window = new MainWindow(settings);
+        var window = new MainWindow();
         try
         {
             window.Show();
             await Until(() => Get<ListBox>(window, "CatalogList").ItemCount == 43 && Get<Button>(window, "BrowseButton").IsEnabled);
+            await LoadJournal(window, path);
+            Get<TextBox>(window, "OrgBox").Text = "АБВГ";
+            Get<TextBox>(window, "FioBox").Text = "Иванов Иван Иванович";
             Get<TextBox>(window, "EskdBox").Text = "301121";
             Get<TextBox>(window, "NameBox").Text = "Корпус";
             Get<TextBox>(window, "ProjectBox").Text = "Проект";
@@ -69,14 +70,15 @@ public sealed class WindowTests
         Directory.CreateDirectory(directory);
         var path = Path.Combine(directory, "журнал.csv");
         File.Copy(Path.Combine(AppContext.BaseDirectory, "Fixtures", "bot-export.csv"), path);
-        var settings = new UserSettingsStore(Path.Combine(directory, "settings.json"));
-        settings.Save(new UserSettings(path, "АБВГ", "Иванов Иван Иванович"));
-        var window = new MainWindow(settings);
+        var window = new MainWindow();
         try
         {
             window.Show();
             var list = Get<ListBox>(window, "CatalogList");
             await Until(() => list.ItemCount == 43 && Get<Button>(window, "BrowseButton").IsEnabled);
+            await LoadJournal(window, path);
+            Get<TextBox>(window, "OrgBox").Text = "АБВГ";
+            Get<TextBox>(window, "FioBox").Text = "Иванов Иван Иванович";
             Get<TextBox>(window, "EskdBox").Text = "301121";
             await Until(() => list.SelectedItem is EskdEntry { Code: "301121" });
             Get<TextBox>(window, "EskdBox").RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Enter });
@@ -118,7 +120,7 @@ public sealed class WindowTests
         Directory.CreateDirectory(directory);
         var path = Path.Combine(directory, "журнал.csv");
         File.Copy(Path.Combine(AppContext.BaseDirectory, "Fixtures", "bot-export.csv"), path);
-        var window = new MainWindow(new UserSettingsStore(Path.Combine(directory, "settings.json")));
+        var window = new MainWindow();
         try
         {
             window.Show();
@@ -175,6 +177,57 @@ public sealed class WindowTests
             window.Close();
             Directory.Delete(directory, recursive: true);
         }
+    }
+
+    [AvaloniaFact]
+    public async Task Reopened_window_starts_with_empty_fields_and_waits_for_manual_csv_selection()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "docregistry-session-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        var path = Path.Combine(directory, "journal.csv");
+        File.Copy(Path.Combine(AppContext.BaseDirectory, "Fixtures", "bot-export.csv"), path);
+        var original = File.ReadAllBytes(path);
+        var first = new MainWindow();
+        MainWindow? second = null;
+        try
+        {
+            first.Show();
+            await Until(() => Get<ListBox>(first, "CatalogList").ItemCount == 43);
+            await LoadJournal(first, path);
+            Get<TextBox>(first, "OrgBox").Text = "АБВГ";
+            Get<TextBox>(first, "FioBox").Text = "Иванов Иван Иванович";
+            Get<TextBox>(first, "DivisionBox").Text = "Отдел";
+            Get<TextBox>(first, "EskdBox").Text = "301121";
+            Get<TextBox>(first, "NameBox").Text = "Корпус";
+            Get<TextBox>(first, "ProjectBox").Text = "Проект";
+            await Until(() => Get<Button>(first, "RegisterButton").IsEnabled);
+            first.Close();
+
+            second = new MainWindow();
+            second.Show();
+            await Until(() => Get<ListBox>(second, "CatalogList").ItemCount == 43);
+            foreach (var field in new[] { "JournalPathBox", "OrgBox", "FioBox", "DivisionBox", "EskdBox", "NameBox", "ProjectBox", "AccountingBox", "FirstUseBox", "SummaryBox" })
+                Assert.True(string.IsNullOrEmpty(Get<TextBox>(second, field).Text), $"Поле {field} должно быть пустым при новом запуске.");
+            Assert.False(Get<Button>(second, "RegisterButton").IsEnabled);
+            Assert.False(Get<StackPanel>(second, "ProgressPanel").IsVisible);
+            Assert.True(string.IsNullOrEmpty(Get<TextBlock>(second, "PreviewText").Text));
+            Assert.Equal(original, File.ReadAllBytes(path));
+            Assert.Equal(new[] { path }, Directory.GetFiles(directory));
+        }
+        finally
+        {
+            first.Close();
+            second?.Close();
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    private static async Task LoadJournal(Window window, string path)
+    {
+        Get<TextBox>(window, "JournalPathBox").Text = path;
+        Get<TextBox>(window, "JournalPathBox").RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Enter });
+        await Until(() => Get<Button>(window, "BrowseButton").IsEnabled);
+        Assert.False(Get<Border>(window, "FeedbackPanel").IsVisible);
     }
 
     private static T Get<T>(Window window, string name) where T : Control => window.FindControl<T>(name)!;

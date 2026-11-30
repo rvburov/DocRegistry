@@ -21,7 +21,7 @@ while IFS= read -r entry; do
 done < <(bash Scripts/dotnet.sh nuget locals all --list)
 [[ "$locals_count" -eq 4 ]] || { echo "Не удалось проверить четыре каталога NuGet." >&2; exit 1; }
 source "$docregistry_project_root/Scripts/project-env.sh"
-for name in DOCREGISTRY_DATA_DIRECTORY DOTNET_ROOT DOTNET_CLI_HOME TEMP TMP TMPDIR XDG_CACHE_HOME XDG_CONFIG_HOME XDG_DATA_HOME XDG_RUNTIME_DIR DOTNET_BUNDLE_EXTRACT_BASE_DIR GOCACHE GOPATH GOMODCACHE GOTMPDIR TEST_TELEMETRY_DIR; do
+for name in DOTNET_ROOT DOTNET_CLI_HOME TEMP TMP TMPDIR XDG_CACHE_HOME XDG_CONFIG_HOME XDG_DATA_HOME XDG_RUNTIME_DIR DOTNET_BUNDLE_EXTRACT_BASE_DIR; do
   check_project_path "$name" "${!name}"
 done
 check_project_path ArtifactsPath "$(bash Scripts/dotnet.sh msbuild DocRegistry.csproj -getProperty:ArtifactsPath)"

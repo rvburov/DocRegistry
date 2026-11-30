@@ -16,7 +16,6 @@ internal static class PortableProbe
             .Select(module => module.FileName).ToArray();
         File.WriteAllText(destination, JsonSerializer.Serialize(new
         {
-            DataDirectory = ApplicationPaths.DataDirectory,
             TemporaryDirectory = Path.GetTempPath(),
             BundleDirectory = Environment.GetEnvironmentVariable("DOTNET_BUNDLE_EXTRACT_BASE_DIR"),
             RuntimeDirectory = RuntimeEnvironment.GetRuntimeDirectory(),

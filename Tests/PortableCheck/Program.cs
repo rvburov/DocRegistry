@@ -8,99 +8,138 @@ if (project is null) throw new InvalidOperationException("Не найден ко
 var testRoot = Path.Combine(project.FullName, "artifacts", "portable-check", Guid.NewGuid().ToString("N"));
 var programDirectory = Path.Combine(testRoot, "Программа с пробелами");
 var foreignDirectory = Path.Combine(testRoot, "Другая рабочая папка");
-Directory.CreateDirectory(programDirectory);
-Directory.CreateDirectory(foreignDirectory);
+var temporaryDirectory = Path.Combine(testRoot, "Временные файлы Windows");
+var reportPath = Path.Combine(testRoot, "paths.json");
+foreach (var directory in new[] { programDirectory, foreignDirectory, temporaryDirectory }) Directory.CreateDirectory(directory);
 var executable = Path.Combine(programDirectory, "DocRegistry.exe");
 File.Copy(Path.GetFullPath(args[0]), executable);
-if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(executable, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
-var reportPath = Path.Combine(programDirectory, "paths.json");
-var forbidden = Path.Combine(testRoot, "forbidden-profile");
-var data = Path.Combine(programDirectory, ".localdata");
+if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(executable, UnixFileMode.UserRead | UnixFileMode.UserExecute);
 
-await Launch();
-Validate();
-var payload = Directory.GetFiles(Path.Combine(data, "application"), "DocRegistry.Application.exe", SearchOption.AllDirectories).Single();
-var originalWrite = File.GetLastWriteTimeUtc(payload);
-await Launch();
-Validate();
-if (originalWrite != File.GetLastWriteTimeUtc(payload)) throw new Exception("Повторный запуск перезаписал кеш программы.");
-if (OperatingSystem.IsWindows()) await CheckWindow();
-Console.WriteLine("Переносимый запуск проверен. Настройки, временная папка, распакованная .NET и ее загруженные библиотеки находятся рядом с EXE. Повторный запуск использует готовый кеш.");
+await LaunchProbe();
+var first = ValidateProbe();
+var firstWrite = first.ToDictionary(path => path, File.GetLastWriteTimeUtc);
+await LaunchProbe();
+var second = ValidateProbe();
+foreach (var library in second)
+    if (!firstWrite.TryGetValue(library, out var timestamp) || timestamp != File.GetLastWriteTimeUtc(library))
+        throw new Exception("Повторный запуск изменил кеш встроенных библиотек.");
+if (OperatingSystem.IsWindows())
+{
+    await CheckWindow();
+    await CheckWindow();
+}
+CheckProgramDirectory();
+Console.WriteLine("Один EXE проверен. Библиотеки загружены из временной папки, повторный запуск использует кеш. Рядом с EXE и в рабочей папке пользовательские файлы и настройки не созданы.");
 Directory.Delete(testRoot, recursive: true);
 
-async Task Launch()
+async Task LaunchProbe()
 {
-    var start = new ProcessStartInfo(executable) { WorkingDirectory = foreignDirectory, UseShellExecute = false };
+    var start = new ProcessStartInfo(executable)
+    {
+        WorkingDirectory = foreignDirectory,
+        UseShellExecute = false,
+        RedirectStandardError = true,
+    };
     start.ArgumentList.Add("--verify-portable-paths");
     start.ArgumentList.Add(reportPath);
-    foreach (var key in new[] { "TEMP", "TMP", "TMPDIR", "DOTNET_BUNDLE_EXTRACT_BASE_DIR", "DOCREGISTRY_DATA_DIRECTORY", "XDG_CACHE_HOME" })
-        start.Environment[key] = forbidden;
-    start.Environment["DOCREGISTRY_NO_ERROR_DIALOG"] = "1";
-    using var process = Process.Start(start) ?? throw new Exception("Не удалось запустить переносимую программу.");
+    ConfigureTemporaryPaths((name, value) =>
+    {
+        if (value is null) start.Environment.Remove(name);
+        else start.Environment[name] = value;
+    });
+    using var process = Process.Start(start) ?? throw new Exception("Не удалось запустить программу.");
+    var errors = process.StandardError.ReadToEndAsync();
     using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(90));
     try { await process.WaitForExitAsync(cancellation.Token); }
     catch { process.Kill(entireProcessTree: true); throw; }
-    if (process.ExitCode != 0) throw new Exception($"Программа завершилась с кодом {process.ExitCode}.");
+    if (process.ExitCode != 0) throw new Exception($"Программа завершилась с кодом {process.ExitCode}. {await errors}");
 }
 
-void Validate()
+string[] ValidateProbe()
 {
     using var document = JsonDocument.Parse(File.ReadAllText(reportPath));
     var root = document.RootElement;
-    foreach (var name in new[] { "DataDirectory", "TemporaryDirectory", "BundleDirectory", "RuntimeDirectory" })
-        CheckLocal(root.GetProperty(name).GetString() ?? "", name);
-    var modules = root.GetProperty("RuntimeModules").EnumerateArray().ToArray();
-    if (modules.Length == 0) throw new Exception("Не найдены загруженные библиотеки .NET.");
-    foreach (var module in modules) CheckLocal(module.GetString() ?? "", "Загруженная библиотека");
-    if (Directory.EnumerateFileSystemEntries(foreignDirectory).Any()) throw new Exception("Появились файлы в рабочей папке вызывающего процесса.");
-    if (Directory.Exists(forbidden)) throw new Exception("Использован унаследованный внешний путь.");
+    CheckWithin(root.GetProperty("TemporaryDirectory").GetString() ?? "", temporaryDirectory, "Временная папка");
+    var modules = root.GetProperty("RuntimeModules").EnumerateArray().Select(module => module.GetString() ?? "").ToArray();
+    if (modules.Length == 0) throw new Exception("Не найдены загруженные библиотеки.");
+    foreach (var module in modules) CheckWithin(module, temporaryDirectory, "Загруженная библиотека");
     var libraryName = OperatingSystem.IsWindows() ? "libSkiaSharp.dll" : "libSkiaSharp.so";
-    if (!Directory.EnumerateFiles(data, libraryName, SearchOption.AllDirectories).Any()) throw new Exception("Не подтверждена локальная распаковка встроенных библиотек.");
+    var graphics = modules.Where(path => Path.GetFileName(path) == libraryName).ToArray();
+    if (graphics.Length == 0 || graphics.Any(path => !File.Exists(path))) throw new Exception("Не подтверждена распаковка графической библиотеки во временную папку.");
+    if (OperatingSystem.IsWindows() && root.GetProperty("BundleDirectory").ValueKind != JsonValueKind.Null)
+        throw new Exception("Проверка должна использовать стандартную распаковку .NET без переопределения пути.");
+    CheckProgramDirectory();
+    return modules;
 }
 
-void CheckLocal(string value, string name)
+void CheckProgramDirectory()
 {
-    var path = CanonicalPath(value);
-    var expected = CanonicalPath(data);
-    var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
-    if (!path.Equals(expected, comparison) && !path.StartsWith(expected + Path.DirectorySeparatorChar, comparison))
-        throw new Exception($"{name} находится вне папки переносимой программы — {path}");
+    var files = Directory.EnumerateFileSystemEntries(programDirectory).ToArray();
+    if (files.Length != 1 || !CanonicalPath(files[0]).Equals(CanonicalPath(executable), StringComparison.OrdinalIgnoreCase))
+        throw new Exception("Программа создала дополнительные файлы или папки рядом с EXE.");
+    if (Directory.EnumerateFileSystemEntries(foreignDirectory).Any())
+        throw new Exception("Программа создала файлы в рабочей папке вызывающего процесса.");
+}
+
+void ConfigureTemporaryPaths(Action<string, string?> set)
+{
+    foreach (var name in new[] { "TEMP", "TMP", "TMPDIR" }) set(name, temporaryDirectory);
+    set("DOCREGISTRY_DATA_DIRECTORY", null);
+    set("DOTNET_DISABLE_GUI_ERRORS", "1");
+    // В Windows проверяется стандартный %TEMP%\.net. Для стенда Linux путь
+    // задается явно, чтобы тест не записывал кеш в HOME пользователя.
+    set("DOTNET_BUNDLE_EXTRACT_BASE_DIR", OperatingSystem.IsWindows() ? null : Path.Combine(temporaryDirectory, ".net"));
 }
 
 async Task CheckWindow()
 {
     // ShellExecute воспроизводит запуск готового EXE из Проводника.
-    var start = new ProcessStartInfo(executable) { WorkingDirectory = foreignDirectory, UseShellExecute = true };
-    using var launcher = Process.Start(start) ?? throw new Exception("Не удалось запустить окно.");
-    using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+    var names = new[] { "TEMP", "TMP", "TMPDIR", "DOTNET_BUNDLE_EXTRACT_BASE_DIR", "DOCREGISTRY_DATA_DIRECTORY", "DOTNET_DISABLE_GUI_ERRORS" };
+    var inherited = names.ToDictionary(name => name, Environment.GetEnvironmentVariable);
+    ConfigureTemporaryPaths((name, value) => Environment.SetEnvironmentVariable(name, value));
     try
     {
-        while (true)
+        var start = new ProcessStartInfo(executable) { WorkingDirectory = foreignDirectory, UseShellExecute = true };
+        using var process = Process.Start(start) ?? throw new Exception("Не удалось открыть окно.");
+        using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        try
         {
-            cancellation.Token.ThrowIfCancellationRequested();
-            if (launcher.HasExited) throw new Exception("Программа завершилась до открытия окна.");
-            foreach (var child in Process.GetProcessesByName("DocRegistry.Application"))
+            while (true)
             {
-                using (child)
+                cancellation.Token.ThrowIfCancellationRequested();
+                process.Refresh();
+                if (process.HasExited) throw new Exception("Программа завершилась до открытия окна.");
+                if (process.MainWindowHandle != IntPtr.Zero)
                 {
-                    if (child.MainWindowHandle == IntPtr.Zero || child.MainModule?.FileName is not { } childPath ||
-                        !CanonicalPath(childPath).Equals(CanonicalPath(payload), StringComparison.OrdinalIgnoreCase)) continue;
-                    if (child.MainWindowTitle != "Регистрация КД") throw new Exception("Неожиданный заголовок окна.");
-                    if (!child.CloseMainWindow()) throw new Exception("Окно не приняло команду закрытия.");
-                    await launcher.WaitForExitAsync(cancellation.Token);
-                    if (launcher.ExitCode != 0) throw new Exception("Ошибка при закрытии окна.");
-                    if (!File.Exists(Path.Combine(data, "settings.json"))) throw new Exception("Окно не сохранило локальные настройки.");
+                    if (process.MainWindowTitle != "Регистрация КД") throw new Exception("Неожиданный заголовок окна.");
+                    if (!process.CloseMainWindow()) throw new Exception("Окно не приняло команду закрытия.");
+                    await process.WaitForExitAsync(cancellation.Token);
+                    if (process.ExitCode != 0) throw new Exception("Ошибка при закрытии окна.");
+                    CheckProgramDirectory();
                     return;
                 }
+                await Task.Delay(100, cancellation.Token);
             }
-            await Task.Delay(100, cancellation.Token);
+        }
+        catch
+        {
+            if (!process.HasExited) process.Kill(entireProcessTree: true);
+            throw;
         }
     }
-    catch
+    finally
     {
-        if (!launcher.HasExited) launcher.Kill(entireProcessTree: true);
-        throw;
+        foreach (var (name, value) in inherited) Environment.SetEnvironmentVariable(name, value);
     }
+}
+
+void CheckWithin(string value, string expectedDirectory, string name)
+{
+    var path = CanonicalPath(value);
+    var expected = CanonicalPath(expectedDirectory);
+    var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+    if (!path.Equals(expected, comparison) && !path.StartsWith(expected + Path.DirectorySeparatorChar, comparison))
+        throw new Exception($"{name} находится вне временной папки — {path}");
 }
 
 string CanonicalPath(string value)

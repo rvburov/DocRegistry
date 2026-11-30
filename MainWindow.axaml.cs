@@ -9,7 +9,6 @@ namespace DocRegistry;
 public sealed partial class MainWindow : Window
 {
     private readonly CsvJournal _journalService = new();
-    private readonly UserSettingsStore _settings;
     private JournalIndex? _journal;
     private bool _initialized;
     private bool _busy;
@@ -22,17 +21,9 @@ public sealed partial class MainWindow : Window
     private string? _catalogQuery;
     private string? _acceptedEskd;
 
-    public MainWindow() : this(new UserSettingsStore()) { }
-
-    public MainWindow(UserSettingsStore settings)
+    public MainWindow()
     {
-        _settings = settings;
         InitializeComponent();
-        var saved = settings.Load();
-        JournalPathBox.Text = saved.JournalPath;
-        OrgBox.Text = saved.Org;
-        FioBox.Text = saved.Fio;
-        DivisionBox.Text = saved.Division;
         _initialized = true;
         Opened += OnOpened;
         Closing += OnClosing;
@@ -40,7 +31,6 @@ public sealed partial class MainWindow : Window
 
     private async void OnOpened(object? sender, EventArgs e)
     {
-        var initialPath = JournalPathBox.Text;
         try
         {
             await Task.Run(EskdCatalog.Warmup);
@@ -52,8 +42,6 @@ public sealed partial class MainWindow : Window
             CatalogHint.Text = "Ошибка справочника. " + error.Message;
             CatalogEmpty.Text = "Справочник ЕСКД недоступен.";
         }
-        if (_journal is null && !string.IsNullOrWhiteSpace(initialPath) && initialPath == JournalPathBox.Text)
-            await LoadJournal();
     }
 
     private async void OnBrowse(object? sender, RoutedEventArgs e)
@@ -103,8 +91,6 @@ public sealed partial class MainWindow : Window
             JournalPathBox.Text = _journal.Path;
             RefreshNumbers();
             SetBusy(false);
-            var settingsProblem = SaveSettings();
-            if (settingsProblem.Length > 0) ShowFeedback(settingsProblem);
         }
         catch (OperationCanceledException)
         {
@@ -247,8 +233,6 @@ public sealed partial class MainWindow : Window
             SetBusy(false);
             PreviewText.Text = $"Зарегистрирован {result.Designation}";
             PreviewText.Classes.Add("registered");
-            var settingsProblem = SaveSettings();
-            if (settingsProblem.Length > 0) ShowFeedback(settingsProblem);
             if (input.BaseNumber is null) EskdBox.Focus();
         }
         catch (OperationCanceledException)
@@ -377,13 +361,6 @@ public sealed partial class MainWindow : Window
         ProgressText.Text = "Отмена операции…";
     }
 
-    private string SaveSettings()
-    {
-        var problem = _settings.Save(new UserSettings(_journal?.Path ?? "", OrgBox.Text ?? "",
-            FioBox.Text ?? "", DivisionBox.Text ?? ""));
-        return problem ?? "";
-    }
-
     private void OnClosing(object? sender, WindowClosingEventArgs e)
     {
         if (_busy)
@@ -392,7 +369,6 @@ public sealed partial class MainWindow : Window
             ShowFeedback("Дождитесь завершения записи CSV.");
             return;
         }
-        SaveSettings();
     }
 
     private void ShowError(Exception error)
