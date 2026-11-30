@@ -64,8 +64,9 @@ string[] ValidateProbe()
     if (modules.Length == 0) throw new Exception("Не найдены загруженные библиотеки.");
     foreach (var module in modules) CheckWithin(module, temporaryDirectory, "Загруженная библиотека");
     var libraryName = OperatingSystem.IsWindows() ? "libSkiaSharp.dll" : "libSkiaSharp.so";
-    var graphics = modules.Where(path => Path.GetFileName(path) == libraryName).ToArray();
-    if (graphics.Length == 0 || graphics.Any(path => !File.Exists(path))) throw new Exception("Не подтверждена распаковка графической библиотеки во временную папку.");
+    var graphics = modules.Where(path => string.Equals(Path.GetFileName(path), libraryName, StringComparison.OrdinalIgnoreCase)).ToArray();
+    if (graphics.Length == 0 || graphics.Any(path => !File.Exists(path)))
+        throw new Exception("Не подтверждена распаковка графической библиотеки во временную папку. Загруженные модули — " + string.Join(", ", modules));
     if (OperatingSystem.IsWindows() && root.GetProperty("BundleDirectory").ValueKind != JsonValueKind.Null)
         throw new Exception("Проверка должна использовать стандартную распаковку .NET без переопределения пути.");
     CheckProgramDirectory();
